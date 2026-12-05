@@ -83,7 +83,7 @@ begin
     [ client, command ]
   end
   builder, = daemon.call("build", false)
-  postgres_pin = "postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42"
+  postgres_pin = "postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328"
   run.call(*builder, "pull", postgres_pin)
   postgres_id = run.call(*builder, "image", "inspect", "--format", "{{.Id}}", postgres_pin).strip
   run.call(*builder, "tag", postgres_pin, "#{prefix}-postgres:local")

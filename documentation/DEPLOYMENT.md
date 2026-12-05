@@ -111,9 +111,9 @@ approval; Compose alone does not enforce destination deny or apply egress policy
 before web/jobs start.
 
 `db/Dockerfile` starts from the public PostgreSQL 18 multi-platform index pinned by
-digest (`sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42`).
-On 7 and 9 November 2026, the registry returned that digest for `postgres:18` and
-`postgres:18.6`; the index included Linux amd64/arm64 entries. This checks
+digest (`sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328`).
+On 5 December 2026, the registry returned that digest for `postgres:18` and
+`postgres:18.7`; the index included Linux amd64/arm64 entries. This checks
 manifest identity, not image execution or release security. Review and test a new
 digest before changing it; do not leave security updates unreviewed indefinitely.
 
