@@ -6,9 +6,9 @@ The lab moves from PostgreSQL 16 to 18. PostgreSQL 16 is supported until Novembe
 ## What changes
 
 - **Image.** Compose pins `postgres:18` by its multi-platform index digest
-  `sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42`
-  (PostgreSQL 18.6). On 7 November 2026 the registry returned that digest for both
-  `postgres:18` and `postgres:18.6`; the index lists linux amd64, arm64, arm/v5,
+  `sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328`
+  (PostgreSQL 18.7). On 5 December 2026 the registry returned that digest for both
+  `postgres:18` and `postgres:18.7`; the index lists linux amd64, arm64, arm/v5,
   arm/v7, 386, ppc64le, riscv64 and s390x. Plain Compose now builds
   `db/Dockerfile` from that digest (Debian fixes and a rebuilt gosu, same data
   layout); the VPS CLI keeps the official image. See
@@ -90,7 +90,7 @@ checkout, as below. Later upgrades use `sudo navishai upgrade` again.
    ```sh
    sudo navishai status
    pg=$(sudo docker ps -q --filter label=com.docker.compose.project=navishai-reset --filter label=com.docker.compose.service=postgres)
-   sudo docker exec "$pg" psql -X -U navishai_admin -d postgres -Atc 'SHOW server_version'   # 18.6 ...
+   sudo docker exec "$pg" psql -X -U navishai_admin -d postgres -Atc 'SHOW server_version'   # 18.7 ...
    sudo docker volume ls --filter label=com.docker.compose.project=navishai-reset         # both volumes listed
    sudo cat /var/lib/navishai-reset/postgres18-migrated; sudo sha256sum "$BACKUP/CHECKSUMS"  # same hash
    ```
