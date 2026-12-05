@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
-ARG RUBY_VERSION=4.0.9
-FROM ruby:${RUBY_VERSION}-slim@sha256:d8cb2c0714bdaba0f318af897a01d2dbde3cfa8e62d47e99cea55feb13c0e90d AS base
+ARG RUBY_VERSION=4.0.10
+FROM ruby:${RUBY_VERSION}-slim@sha256:ccc3afdcf3fdf474e7faea6b82ee071e5744c1c045bbf126cc9ecd407f8ce0df AS base
 
 WORKDIR /rails
 ENV RAILS_ENV=production BUNDLE_DEPLOYMENT=1 BUNDLE_PATH=/usr/local/bundle BUNDLE_WITHOUT=development:test
@@ -12,7 +12,7 @@ RUN apt-get update -qq && apt-get upgrade -y --no-install-recommends \
   && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
   && apt-get install --no-install-recommends -y libpq5 postgresql-client-18 \
   && rm -rf /var/lib/apt/lists/*
-# Ruby bundles json 2.18.0 as a default gem, which has known advisories. Remove that
+# Ruby bundles json 2.18.3 as a default gem, which has known advisories. Remove that
 # copy; the build stage installs the locked json so bare `ruby -rjson` gets it too.
 RUN ruby -rfileutils -e 'c = RbConfig::CONFIG; \
     paths = [ "#{c["rubylibdir"]}/json.rb", "#{c["rubylibdir"]}/json", "#{c["rubyarchdir"]}/json", *Dir["#{Gem.default_specifications_dir}/json-*.gemspec"] ]; \
