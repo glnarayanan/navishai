@@ -119,7 +119,7 @@ begin
     [ client, command ]
   end
   builder, = daemon.call("build", false)
-  pins = %w[postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42 caddy:2.11.7-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f]
+  pins = %w[postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328 caddy:2.11.7-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f]
   pins.each { |pin| puts run.call(*builder, "pull", pin) }
   # Match the CLI archive, including SOURCE_COMMIT, to keep the actual offline build cached.
   build_source = File.join(directory, "build-source")
