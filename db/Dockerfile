@@ -27,7 +27,7 @@ RUN set -eux; \
   /out/gosu --version; \
   /out/gosu nobody true
 
-FROM postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+FROM postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
 # Debian fixes only. PostgreSQL packages stay at the official image's PG_VERSION;
 # move them by changing the digest above, never through an apt upgrade here.
 RUN set -eux; \
