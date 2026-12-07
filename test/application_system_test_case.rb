@@ -1,5 +1,20 @@
 require "test_helper"
 require "fileutils"
+require "capybara/selenium/driver"
+
+# shortcut: Chrome 158 rejects the "*" origin that Capybara 3.40.0 passes to
+# Storage.clearDataForOrigin in reset!, so clear the test server's origin instead.
+# Remove once a Capybara release fixes teamcapybara/capybara#2865.
+module ChromeResetClearsServerOrigin
+  private
+
+  def execute_cdp(cmd, params = {})
+    return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super(cmd, params.merge(origin: Capybara.current_session.server.base_url))
+  end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetClearsServerOrigin)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   Capybara.default_max_wait_time = 5
