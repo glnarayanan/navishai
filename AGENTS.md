@@ -4,7 +4,7 @@ Direct owner instructions override this file. Discover the active repository roo
 
 ## Authorities
 
-Read [PRODUCT](./documentation/PRODUCT.md), [ARCHITECTURE](./documentation/ARCHITECTURE.md), [DOMAIN](./documentation/DOMAIN.md), [REBUILD_PLAN](./documentation/REBUILD_PLAN.md), and [STATUS](./documentation/STATUS.md) before implementation. The 30 September 2026 support-evaluation reset supersedes the old helpdesk thesis. Preserve Git history, not obsolete product behaviour.
+Read [PRODUCT](./documentation/PRODUCT.md) and [DOMAIN](./documentation/DOMAIN.md) before implementation. Read the parts of [ARCHITECTURE](./documentation/ARCHITECTURE.md) and [REBUILD_PLAN](./documentation/REBUILD_PLAN.md) that cover what you are changing. In [STATUS](./documentation/STATUS.md), read "Next and limits" and "Pending owner decisions"; the rest is dated evidence to search, not to read through. The 30 September 2026 support-evaluation reset supersedes the old helpdesk thesis. Preserve Git history, not obsolete product behaviour.
 
 ## Boundaries
 
@@ -21,8 +21,8 @@ Read [PRODUCT](./documentation/PRODUCT.md), [ARCHITECTURE](./documentation/ARCHI
 - Use atomic Conventional Commits and small green stacked PRs. Inspect branch, remote, and worktree; leave user-owned changes alone. Never force-push or unexpectedly push to the default branch.
 - Continue through assigned scope without routine checkpoint approval. Ask only for material scope, security, data, cost, destructive, credential, or dependency blockers. Safe independent work comes first.
 - Do not create extra implementation threads unless the owner asks.
-- Run native formatting, lint, focused and relevant broad tests. Review risk before handoff. Distinguish local, committed, pushed, merged, released, deployed, and customer-validated.
-- Use available Impeccable and UI.sh guidance for meaningful UI work. Keep server-rendered pages, local assets, keyboard/focus access, responsive layouts, and honest empty/error/review states. Render and inspect affected desktop/mobile states.
+- Run formatting, lint, and the tests for what you changed. Before the final push, run the relevant broad tests once; `bin/ci` runs everything. Review risk before handoff. Distinguish local, committed, pushed, merged, released, deployed, and customer-validated.
+- Use Impeccable for meaningful UI work. Keep server-rendered pages, local assets, keyboard/focus access, responsive layouts, and honest empty/error/review states. Render and inspect affected desktop/mobile states.
 
 ## Documentation
 
