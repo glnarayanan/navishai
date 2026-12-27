@@ -46,8 +46,6 @@ class VariedCorpusDiscoveryTest < ActiveSupport::TestCase
     @workspace = workspaces(:acme_support)
     @membership = memberships(:owner_support)
     @corpus = @workspace.corpora.create!(name: "Large varied synthetic engineering proof only")
-    assert_equal 20, LARGE_FAMILIES.size
-    assert_equal 99_998, LARGE_FAMILIES.values.sum(&:first)
     snapshot = build_large_varied_history
     ApplicationRecord.connection.execute("ANALYZE corpus_items")
     documents = %w[a d].map do |prefix|
@@ -58,16 +56,34 @@ class VariedCorpusDiscoveryTest < ActiveSupport::TestCase
     selected_ids = (LARGE_FAMILIES.keys.map { |prefix| "#{prefix}-0000" } + LARGE_RISK_IDS).sort
     fixed_ids = snapshot.corpus_items.pluck(:id) + documents.flat_map { |document| document.corpus_items.pluck(:id) }
     assert_equal 100_000, fixed_ids.size
-    analysis = CorpusAnalysis.request!(corpus: @corpus, membership: @membership, scenario_limit: 22, processing_method: "local_stream")
+    analysis = nil
+    assert_no_corpus_item_materialization { analysis = request_stream }
     assert_equal CorpusAnalysis::STREAM_METHOD, analysis.processing_method
     assert_equal fixed_ids.sort, analysis.corpus_analysis_inputs.order(:corpus_item_id).pluck(:corpus_item_id)
     assert_enqueued_with(job: CorpusAnalysisJob, args: [ analysis.id ])
+
+    assert_no_corpus_item_materialization { assert_raises(CorpusIntake::Invalid) { analysis.fixed_inputs } }
+    assert_no_corpus_item_materialization do
+      assert_no_enqueued_jobs do
+        assert_no_difference "CorpusAnalysis.count" do
+          assert_raises(CorpusIntake::Invalid) { CorpusAnalysis.request!(corpus: @corpus, membership: @membership, scenario_limit: 2) }
+          assert_raises(CorpusIntake::Invalid) { CorpusAnalysis.current_inputs(corpus: @corpus, model: true, batch: true) }
+          CorpusIntake.call(corpus: @corpus, membership: @membership, name: "Overflow", kind: "document", bytes: "Record 100001")
+          assert_raises(CorpusIntake::Invalid) { request_stream }
+        end
+      end
+    end
 
     newer = CorpusIntake.call(corpus: @corpus, membership: @membership, name: "Large varied history", kind: "conversations",
       bytes: [ { id: "later", title: "New outage", content: "Security outage engineering", context: { impact: "critical", reopened: true } } ].to_json)
     assert_not_equal snapshot.id, newer.id
     assert_equal newer.id, snapshot.source.reload.current_snapshot_id
-    assert_no_corpus_item_materialization { CorpusAnalysisJob.perform_now(analysis.id) }
+    scanned = []
+    observer = ->(event) { scanned << event.payload[:row_count] if event.payload[:sql].start_with?('SELECT "corpus_items"."id", "corpus_items"."external_id", "corpus_items"."title"') }
+    assert_no_corpus_item_materialization do
+      ActiveSupport::Notifications.subscribed(observer, "sql.active_record") { CorpusAnalysisJob.perform_now(analysis.id) }
+    end
+    assert_equal [ 100 ] * 1000, scanned
     assert_equal "complete", analysis.reload.state, analysis.error
     assert_equal({ "conversations" => 99_998, "documents" => 2, "clusters" => 20,
       "selected" => 22, "represented_clusters" => 20, "risk_mentions" => 2,
@@ -213,6 +229,10 @@ class VariedCorpusDiscoveryTest < ActiveSupport::TestCase
   end
 
   private
+    def request_stream
+      CorpusAnalysis.request!(corpus: @corpus, membership: @membership, scenario_limit: 22, processing_method: "local_stream")
+    end
+
     def build_large_varied_history
       Tempfile.create([ "navishai-large-varied-", ".jsonl" ]) do |file|
         LARGE_FAMILIES.each do |prefix, (count, terms)|
