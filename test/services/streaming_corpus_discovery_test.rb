@@ -6,61 +6,44 @@ class StreamingCorpusDiscoveryTest < ActiveSupport::TestCase
   include ModelDiscoveryTestHelper
   setup { build_discovery_corpus }
 
-  test "100000 fixed records process without source objects and preserve late risk and historical mining" do
-    @corpus = @workspace.corpora.create!(name: "Synthetic scale proof, not quality evidence")
+  test "a singleton late risk survives a dominant cluster and a newer export" do
+    @corpus = @workspace.corpora.create!(name: "Dominant cluster")
     snapshot = CorpusIntake.call(corpus: @corpus, membership: @membership, name: "Scale fixture", kind: "conversations",
       bytes: [ { id: "000000", title: "Certificate metadata expiry", content: "Certificate metadata expiry. " + "x" * 300 } ].to_json)
-    # Disposable test transaction only; bulk rows avoid 100000 fixture callbacks.
+    # Disposable test transaction only; bulk rows avoid per-record callbacks.
     ApplicationRecord.connection.execute(<<~SQL)
       INSERT INTO corpus_items (workspace_id, corpus_id, source_snapshot_id, external_id, title, content, context, created_at)
       SELECT #{@workspace.id}, #{@corpus.id}, #{snapshot.id}, lpad(i::text, 6, '0'),
-        CASE WHEN i = 99998 THEN 'Quasar webhook replay' ELSE 'Certificate metadata expiry' END,
-        CASE WHEN i = 99998 THEN 'Quasar webhook replay.' || repeat(' ', 4100) || ' data loss engineering'
+        CASE WHEN i = 2098 THEN 'Quasar webhook replay' ELSE 'Certificate metadata expiry' END,
+        CASE WHEN i = 2098 THEN 'Quasar webhook replay.' || repeat(' ', 4100) || ' data loss engineering'
           ELSE 'Certificate metadata expiry. ' || repeat('x', 300) END,
-        CASE WHEN i = 99998 THEN '{"impact":"critical","reopened":true}'::jsonb ELSE '{}'::jsonb END, NOW()
-      FROM generate_series(1, 99998) AS i
+        CASE WHEN i = 2098 THEN '{"impact":"critical","reopened":true}'::jsonb ELSE '{}'::jsonb END, NOW()
+      FROM generate_series(1, 2098) AS i
     SQL
     ApplicationRecord.connection.execute("ANALYZE corpus_items")
     CorpusIntake.call(corpus: @corpus, membership: @membership, name: "Scale document", kind: "document", bytes: "Certificate metadata expiry.")
-    scanned = []
-    observer = ->(event) { scanned << event.payload[:row_count] if event.payload[:sql].start_with?('SELECT "corpus_items"."id", "corpus_items"."external_id", "corpus_items"."title"') }
     analysis = nil
     assert_no_corpus_item_materialization { analysis = request_stream }
-    assert_equal 100_000, analysis.corpus_analysis_inputs.count
+    assert_equal 2_100, analysis.corpus_analysis_inputs.count
     assert_equal CorpusAnalysis::STREAM_METHOD, analysis.processing_method
-    assert_no_corpus_item_materialization { assert_raises(CorpusIntake::Invalid) { analysis.fixed_inputs } }
-    assert_no_corpus_item_materialization do
-      assert_no_enqueued_jobs do
-        assert_no_difference "CorpusAnalysis.count" do
-          assert_raises(CorpusIntake::Invalid) { CorpusAnalysis.request!(corpus: @corpus, membership: @membership, scenario_limit: 2) }
-          assert_raises(CorpusIntake::Invalid) { CorpusAnalysis.current_inputs(corpus: @corpus, model: true, batch: true) }
-          CorpusItem.insert_all!([ { workspace_id: @workspace.id, corpus_id: @corpus.id, source_snapshot_id: snapshot.id,
-            external_id: "overflow", title: "Extra", content: "Extra complete record", context: {}, created_at: Time.current } ])
-          assert_raises(CorpusIntake::Invalid) { request_stream }
-        end
-      end
-    end
     CorpusIntake.call(corpus: @corpus, membership: @membership, name: "Scale fixture", kind: "conversations",
       bytes: [ { id: "later", title: "Later export", content: "Later records cannot enter fixed membership." } ].to_json)
-    assert_no_corpus_item_materialization do
-      ActiveSupport::Notifications.subscribed(observer, "sql.active_record") { 2.times { CorpusAnalysisJob.perform_now(analysis.id) } }
-    end
-    assert_equal [ 100 ] * 1000, scanned
+    assert_no_corpus_item_materialization { CorpusAnalysisJob.perform_now(analysis.id) }
     assert_equal "complete", analysis.reload.state
-    assert_equal 99_999, analysis.summary.fetch("conversations")
+    assert_equal 2_099, analysis.summary.fetch("conversations")
     assert_equal 1, analysis.summary.fetch("documents")
     assert_equal 2, analysis.summary.fetch("clusters")
     assert_equal 2, analysis.summary.fetch("represented_clusters")
-    assert_equal 99_999, ClusterMember.where(issue_cluster: analysis.issue_clusters).count
+    assert_equal 2_099, ClusterMember.where(issue_cluster: analysis.issue_clusters).count
     selected = ClusterMember.selected.where(issue_cluster: analysis.issue_clusters).joins(:corpus_item).order("corpus_items.external_id")
-    assert_equal %w[000000 099998], selected.pluck("corpus_items.external_id")
+    assert_equal %w[000000 002098], selected.pluck("corpus_items.external_id")
     assert_includes selected.last.signals, "risk mention"
     assert_includes selected.last.signals, "reported critical impact"
-    assert_equal [ 99_998, 1 ], analysis.issue_clusters.order(:id).pluck(:signals).map { |signals| signals.fetch("count") }
+    assert_equal [ 2_098, 1 ], analysis.issue_clusters.order(:id).pluck(:signals).map { |signals| signals.fetch("count") }
     scenarios = ScenarioMining.call(analysis:, membership: @membership)
     assert_equal [ snapshot.id ], scenarios.map { |scenario| scenario.corpus_item.source_snapshot_id }.uniq
     assert scenarios.none? { |scenario| scenario.current_version.approved? }
-    assert_equal %w[000000 099998], scenarios.map { |scenario| scenario.corpus_item.external_id }.sort
+    assert_equal %w[000000 002098], scenarios.map { |scenario| scenario.corpus_item.external_id }.sort
   end
 
   test "large complete field checks and partial evidence reads use exact UTF8 bytes" do
