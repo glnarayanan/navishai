@@ -54,6 +54,7 @@ jobs:
         run: |
           case "${{ matrix.suite }}" in
             unit) bin/rails test $(find test -name '*_test.rb' -not -path 'test/system/*' | sort | grep -vxF -f <(tr ' ' '\n' <<< "$SCALE_TESTS")) ;;
-            scale) bin/rails test $SCALE_TESTS ;;
+            # The 18 scale tests fall below Rails' default 50-test parallelization threshold.
+            scale) PARALLEL_WORKERS=4 bin/rails test $SCALE_TESTS ;;
             system) bin/rails test:system ;;
           esac
