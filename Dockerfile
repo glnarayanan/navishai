@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 ARG RUBY_VERSION=4.0.10
-FROM ruby:${RUBY_VERSION}-slim@sha256:ccc3afdcf3fdf474e7faea6b82ee071e5744c1c045bbf126cc9ecd407f8ce0df AS base
+FROM ruby:${RUBY_VERSION}-slim@sha256:a8dbaa17068941812c9eeee3cfccf8ee4e46ca862eb70edf12659bc261b49f57 AS base
 
 WORKDIR /rails
 ENV RAILS_ENV=production BUNDLE_DEPLOYMENT=1 BUNDLE_PATH=/usr/local/bundle BUNDLE_WITHOUT=development:test
